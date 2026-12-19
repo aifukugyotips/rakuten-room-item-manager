@@ -227,7 +227,7 @@ ROOMのプロフィール情報とAI連携設定を編集します。設定メ�
 
 **AI連携設定:**
 - AI連携の有効/無効
-- OpenAI API設定（GPT-4、GPT-3.5など）
+- OpenAI API設定（GPT-6 Luna など）
 - Google Gemini API設定（Gemini Pro、Flashなど）
 - Perplexity API設定（Sonar、Llamaモデル）
 - Claude API設定（Claude 3.5 Sonnet、Opusなど）
@@ -440,7 +440,7 @@ GET /api/export/items/ready-to-post
 
 以下のいずれかのAPIキーが必要です。APIキーの取得方法は各公式サイトをご確認ください。
 
-- [OpenAI API](https://platform.openai.com/api-keys) - GPT-4、GPT-3.5等
+- [OpenAI API](https://platform.openai.com/api-keys) - GPT-6 Luna 等
 - [Google AI Studio](https://aistudio.google.com/app/apikey) - Gemini Pro、Flash等
 - [Perplexity API](https://www.perplexity.ai/settings/api) - Sonar、Llama等
 - [Anthropic Console](https://console.anthropic.com/settings/keys) - Claude 3.5 Sonnet、Opus等

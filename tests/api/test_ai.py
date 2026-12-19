@@ -168,3 +168,63 @@ class TestAIProviders:
         providers = response.json()
         assert "providers" in providers
         assert isinstance(providers["providers"], list)
+
+
+class TestOpenAIParams:
+    """OpenAI呼び出しパラメータのテスト"""
+
+    @staticmethod
+    def _mock_client(content="生成された紹介文", finish_reason="stop"):
+        from unittest.mock import MagicMock
+
+        choice = MagicMock()
+        choice.message.content = content
+        choice.finish_reason = finish_reason
+        response = MagicMock()
+        response.choices = [choice]
+
+        client = MagicMock()
+        client.chat.completions.create = AsyncMock(return_value=response)
+        return client
+
+    @pytest.mark.asyncio
+    async def test_gpt_6_luna_uses_new_params(self):
+        """gpt-6-luna では max_completion_tokens と reasoning_effort を使う"""
+        from backend.api.items import _call_openai
+
+        client = self._mock_client()
+        with patch("openai.AsyncOpenAI", return_value=client):
+            result = await _call_openai("key", "gpt-6-luna", "prompt", "親しみやすい")
+
+        assert result == "生成された紹介文"
+        kwargs = client.chat.completions.create.call_args.kwargs
+        assert kwargs["model"] == "gpt-6-luna"
+        assert kwargs["max_completion_tokens"] == 1000
+        assert kwargs["reasoning_effort"] == "none"
+        assert "max_tokens" not in kwargs
+        assert "temperature" not in kwargs
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("model", ["gpt-4o-mini", "gpt-4", "gpt-3.5-turbo"])
+    async def test_legacy_models_keep_old_params(self, model):
+        """旧世代モデルは従来どおり temperature / max_tokens を使う"""
+        from backend.api.items import _call_openai
+
+        client = self._mock_client()
+        with patch("openai.AsyncOpenAI", return_value=client):
+            await _call_openai("key", model, "prompt", "親しみやすい")
+
+        kwargs = client.chat.completions.create.call_args.kwargs
+        assert kwargs["temperature"] == 0.7
+        assert kwargs["max_tokens"] == 500
+        assert "reasoning_effort" not in kwargs
+
+    @pytest.mark.asyncio
+    async def test_empty_response_raises(self):
+        """空のレスポンスはエラーにする"""
+        from backend.api.items import _call_openai
+
+        client = self._mock_client(content=None, finish_reason="length")
+        with patch("openai.AsyncOpenAI", return_value=client):
+            with pytest.raises(Exception, match="finish_reason=length"):
+                await _call_openai("key", "gpt-6-luna", "prompt", "親しみやすい")

@@ -28,7 +28,7 @@ def get_available_providers():
         providers.append({
             "id": "openai",
             "name": "OpenAI",
-            "description": "GPT-4, GPT-3.5など"
+            "description": "GPT-6 Luna など"
         })
 
     # Google Gemini

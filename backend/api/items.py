@@ -567,6 +567,26 @@ async def generate_description(
     return {"description": description, "provider": provider, "model": model}
 
 
+# temperature / max_tokens をそのまま受け付ける旧世代モデル（非推論モデル）
+_LEGACY_OPENAI_MODEL_PREFIXES = ("gpt-3.5", "gpt-4")
+
+
+def _is_legacy_openai_model(model: str) -> bool:
+    return model.lower().startswith(_LEGACY_OPENAI_MODEL_PREFIXES)
+
+
+def _build_openai_params(model: str) -> dict[str, Any]:
+    """
+    モデル世代に応じた生成パラメータを返す
+
+    gpt-6-luna などの推論対応モデルは max_tokens を受け付けず、
+    推論トークンも出力上限に含まれるため、推論を切って上限を広めに取る。
+    """
+    if _is_legacy_openai_model(model):
+        return {"temperature": 0.7, "max_tokens": 500}
+    return {"reasoning_effort": "none", "max_completion_tokens": 1000}
+
+
 async def _call_openai(api_key: str, model: str, prompt: str, tone_manner: str) -> str:
     """
     OpenAI APIを呼び出して商品紹介文を生成
@@ -591,12 +611,15 @@ async def _call_openai(api_key: str, model: str, prompt: str, tone_manner: str) 
                     "content": prompt
                 }
             ],
-            temperature=0.7,
-            max_tokens=500
+            **_build_openai_params(model),
         )
 
-        description = response.choices[0].message.content.strip()
-        return description
+        content = response.choices[0].message.content
+        if not content:
+            raise Exception(
+                f"empty response (finish_reason={response.choices[0].finish_reason})"
+            )
+        return content.strip()
 
     except Exception as e:
         raise Exception(f"OpenAI API error: {str(e)}")
